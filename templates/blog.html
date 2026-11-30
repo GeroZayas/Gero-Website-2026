@@ -55,11 +55,11 @@ blog_post_card %}
 <div class="flex justify-between">
     <button data-show="$current-page > 1" data-on:click="$current-page -= 1; @get('/blog-post-card-render')"
         id="btn-previous-page"
-        class="text-sm bg-red-700 hover:bg-red-600 text-white py-1 px-2 border-b-4 border-red-900 hover:border-red-700 rounded">Previous
+        class="text-sm bg-red-700 hover:bg-red-600 text-white py-1 px-2 border-b-4 border-red-900 hover:border-red-700 rounded active:border-b-1 active:text-black">Previous
         Page</button>
     <button data-show="$remaining > 0" data-on:click="$current-page += 1; @get('/blog-post-card-render')"
         id="btn-next-page"
-        class="ml-auto text-sm bg-cyan-700 hover:bg-cyan-600 text-white py-1 px-2 border-b-4 border-cyan-900 hover:border-cyan-800 rounded">Next
+        class="ml-auto text-sm bg-cyan-700 hover:bg-cyan-600 text-white py-1 px-2 border-b-4 border-cyan-900 hover:border-cyan-800 rounded active:border-b-1 active:text-black">Next
         Page</button>
 </div>
 <br>
