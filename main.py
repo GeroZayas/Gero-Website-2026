@@ -272,10 +272,11 @@ async def blog_post_creator(request: Request):
 @app.post("/blog-post-creator-submit-content")
 async def blog_post_creator_insert_new_post(signals: ReadSignals):
     print("*" * 100)
-    title = (signals.get("blogPostCreatorTitle")).strip()  # type: ignore
-    content = (signals.get("blogPostCreatorContent")).strip()  # type: ignore
-    tags = [e.strip() for e in (signals.get("blogPostCreatorTags")).split(",")]  # type: ignore
-    lang = signals.get("blogPostCreatorLang").strip()  # type: ignore
+    title = (signals.get("blogPostCreatorTitle") or "").strip()  # type: ignore
+    content = (signals.get("blogPostCreatorContent") or "").strip()  # type: ignore
+    tags = [e.strip() for e in (signals.get("blogPostCreatorTags")).split(",")] or []  # type: ignore
+    lang = (signals.get("blogPostCreatorLang") or "").strip()  # type: ignore
+    # assert(title != "")
 
     ic(title)
     ic(content)
