@@ -153,7 +153,6 @@ def return_dict_db_blog_entries():
     )
     return dict_db_blog_entries
 
-
 def return_blog_entries_tags_dict():
     dict_db_blog_entries_tags_dict = defaultdict(int)
     for bp in return_dict_db_blog_entries():
@@ -162,7 +161,7 @@ def return_blog_entries_tags_dict():
                 t, 0
             )
 
-    ic(dict_db_blog_entries_tags_dict)
+    # ic(dict_db_blog_entries_tags_dict)
     return dict_db_blog_entries_tags_dict
 
 
@@ -251,9 +250,18 @@ def blog_post(blog_id: str, request: Request):
     blog_post = {
         "id": blog_id,
     }
+    ic(blog_id)
+    
+    ai_generated = None
+    
+    for r in return_dict_db_blog_entries():
+        if str(r["id"]) == blog_id:
+            ai_generated = r["ai_generated"]
+            
     context = {
         "message": "hello world, this is blog page",
         "blog_post": blog_post,
+        "ai_generated" : ai_generated,
     }
     return templates.TemplateResponse(
         request=request, name="blog_post.html", context=context
@@ -276,27 +284,24 @@ async def blog_post_creator_insert_new_post(signals: ReadSignals):
     content = (signals.get("blogPostCreatorContent") or "").strip()  # type: ignore
     tags = [e.strip() for e in (signals.get("blogPostCreatorTags")).split(",")] or []  # type: ignore
     lang = (signals.get("blogPostCreatorLang") or "").strip()  # type: ignore
+    ai_generated = (signals.get("blogPostCreatorAiGenerated") or "").strip()  # type: ignore
     # assert(title != "")
 
     ic(title)
     ic(content)
     ic(tags)
     ic(lang)
+    ic(ai_generated)
+
     new_blog_post_data = {
         "title": title,
         "content": content,
         "tags": ",".join(tags),
         "lang": lang.upper(),
+        "ai_generated": int(ai_generated),
     }
 
     res_insert = db.insert_row_to_blog_db(data=new_blog_post_data)
-
-    log_message = """
-    CALLING:
-    `db.insert_row_to_db(data=new_blog_post_data)`
-    Opening DB and WRITING to it.
-    """
-    write_to_log_file(log_message)
 
     print(res_insert)
     # TODO: add a patch signals piece of logic to see confirmation in the frontend

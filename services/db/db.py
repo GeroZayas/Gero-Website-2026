@@ -33,12 +33,12 @@ READ_ROW = "SELECT * FROM {table_name} WHERE id = :id"
 
 # BLOG QUERRIES /////////////////////////////////////////////////////////////////////////
 INSERT_ROW_BLOG_TABLE_QUERY = """
-INSERT INTO gero_blog (title, content, tags, lang) VALUES (:title, :content, :tags, :lang)
+INSERT INTO gero_blog (title, content, tags, lang, ai_generated) VALUES (:title, :content, :tags, :lang, :ai_generated)
 """
 
 UPDATE_ROW_BLOG_TABLE_QUERY = """
 UPDATE gero_blog
-SET title = :title, content = :content, tags = :tags, lang = :lang 
+SET title = :title, content = :content, tags = :tags, lang = :lang, ai_generated = :ai_generated
 WHERE id = :id
 """
 
@@ -86,6 +86,7 @@ def print_rows_from_blog_table_db_result(rows_list: list[sqlite3.Row]):
         # print("CONTENT".ljust(15, "."), row["content"])
         print("TAGS".ljust(15, "."), row["tags"])
         print("LANG".ljust(15, "."), row["lang"])
+        print("AI_GENERATED (1 = True)".ljust(15, "."), row["ai_generated"])
         print("CREATED AT".ljust(15, "."), row["created_at"])
         print("UPDATED AT".ljust(15, "."), row["updated_at"], end="\n\n")
 
@@ -234,11 +235,15 @@ def table_blog():
             new_content_input = input("INSERT CONTENT: ")
             new_tags_input = input("INSERT TAGS (separated by commas): ")
             new_lang_input = input("INSERT LANG: ")
+            new_ai_generated_input = input(
+                "INSERT 1 if AI GENERATED or 0 if HUMAN WRITTEN: "
+            )
             data = {
                 "title": new_title_input,
                 "content": new_content_input,
                 "tags": new_tags_input,
                 "lang": new_lang_input,
+                "ai_generated": new_ai_generated_input,
             }
             res_insert = insert_row_to_blog_db(data)
             print(res_insert)
@@ -257,11 +262,15 @@ def table_blog():
             new_content_input = input("INSERT CONTENT: ")
             new_tags_input = input("INSERT TAGS: ")
             new_lang_input = input("INSERT LANG: ")
+            new_ai_generated_input = input(
+                "INSERT 1 if AI GENERATED or 0 if HUMAN WRITTEN: "
+            )
             data = {
                 "title": new_title_input,
                 "content": new_content_input,
                 "tags": new_tags_input,
                 "lang": new_lang_input,
+                "ai_generated": new_ai_generated_input,
                 "id": row_id_input,
             }
             res_update = update_row_in_blog_db(data=data)
