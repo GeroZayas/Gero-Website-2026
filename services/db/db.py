@@ -47,7 +47,7 @@ DELETE FROM gero_blog
 WHERE id = :id
 """
 
-# PROJECT QUERRIES //////////////////////////////////////////////////////////////////////
+# PROJECT QUERIES //////////////////////////////////////////////////////////////////////
 CREATE_TABLE_PROJECTS_QUERY = """
 CREATE TABLE projects (
     id INTEGER PRIMARY KEY,
@@ -71,6 +71,34 @@ WHERE id = :id
 
 DELETE_ROW_TABLE_PROJECTS_QUERY = """
 DELETE FROM projects
+WHERE id = :id
+"""
+
+
+# RESOURCES QUERIES //////////////////////////////////////////////////////////////////////
+CREATE_TABLE_RESOURCES_QUERY = """
+CREATE TABLE resources (
+    id INTEGER PRIMARY KEY,
+    group_name TEXT NOT NULL,
+    title TEXT,
+    link TEXT,
+    notes TEXT
+);
+"""
+
+INSERT_NEW_RESOURCE_TABLE_RESOURCES_QUERY = """
+INSERT INTO resources (group_name, title, link, notes)
+VALUES (:group_name, :title, :link, :notes);
+"""
+
+UPDATE_ROW_TABLE_RESOURCES_QUERY = """
+UPDATE resources
+SET group_name= :group_name, title = :title, link = :link, notes = :notes
+WHERE id = :id
+"""
+
+DELETE_ROW_TABLE_RESOURCES_QUERY = """
+DELETE FROM resources
 WHERE id = :id
 """
 
@@ -146,6 +174,7 @@ def execute_query(query: str, values: dict, table: str, read_one=False):
                 return rows_list
 
 
+# BLOG POSTS TABLE
 def insert_row_to_blog_db(data: dict):
     res = execute_query(
         INSERT_ROW_BLOG_TABLE_QUERY,
@@ -174,9 +203,9 @@ def delete_row_in_blog_db(row_id: int):
     return {"return delete": res}
 
 
-# PROJECTS TABLES
+# PROJECTS TABLE
 def create_projects_table():
-    res = execute_query(CREATE_TABLE_PROJECTS_QUERY, values=(), table="projects")
+    res = execute_query(CREATE_TABLE_PROJECTS_QUERY, values={}, table="projects")
     print(
         "EXECUTING -> execute_query(CREATE_TABLE_PROJECTS_QUERY, values=(), table='projects')"
     )
@@ -211,6 +240,16 @@ def delete_row_in_projects_table_db(row_id: int):
     return {"return delete": res}
 
 
+# RESOURCES TABLE
+def create_resources_table():
+    res = execute_query(CREATE_TABLE_RESOURCES_QUERY, values={}, table="resources")
+    print(
+        "EXECUTING -> execute_query(CREATE_TABLE_RESOURCES_QUERY, values={}, table='resources')"
+    )
+    return {"res": res}
+
+
+# OTHERS
 def show_user_options():
     print(
         Panel(
@@ -351,6 +390,18 @@ def table_project():
     return
 
 
+def table_resources():
+    running = True
+    while running:
+        show_user_options()
+        user_choice = input(">>> ")
+        if user_choice == "ct":
+            create_resources_table()
+        elif user_choice == "q":
+            print("BYE BYE")
+            running = False
+
+
 # =======================================================================================
 # MAIN entry point
 # =======================================================================================
@@ -360,7 +411,7 @@ def main():
     console.print("[bold green]Welcome, Gero, to the DB Utility![/bold green]")
     print(
         Panel(
-            "Choose table: 'b' -> blog , 'p' -> projects:",
+            "Choose table: 'b' -> blog , 'p' -> projects, 'r' -> resources:",
             title="Choose table",
             border_style="green",
         )
@@ -370,6 +421,8 @@ def main():
         table_project()
     elif table_choice == "b":
         table_blog()
+    elif table_choice == "r":
+        table_resources()
 
 
 if __name__ == "__main__":
