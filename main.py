@@ -153,6 +153,7 @@ def return_dict_db_blog_entries():
     )
     return dict_db_blog_entries
 
+
 def return_blog_entries_tags_dict():
     dict_db_blog_entries_tags_dict = defaultdict(int)
     for bp in return_dict_db_blog_entries():
@@ -177,10 +178,6 @@ async def blog(request: Request, signals: ReadSignals):
     )
 
 
-# TODO: Poner lista de tags clickables
-# TODO: cuando se click en un tag, que el search_term adopte ese valor
-
-
 def blog_post_stream(
     search_term: str, selected_tag: str = "all", current_page: int = 1
 ):
@@ -191,7 +188,7 @@ def blog_post_stream(
     html = """<div id="blog-posts-cards-area" 
         class="grid grid-cols-1 gap-3">"""
 
-    PAGE_SIZE = 5
+    PAGE_SIZE = 10
     PAGE_START = current_page * PAGE_SIZE - PAGE_SIZE
     PAGE_END = PAGE_START + PAGE_SIZE
 
@@ -251,17 +248,17 @@ def blog_post(blog_id: str, request: Request):
         "id": blog_id,
     }
     ic(blog_id)
-    
+
     ai_generated = None
-    
+
     for r in return_dict_db_blog_entries():
         if str(r["id"]) == blog_id:
             ai_generated = r["ai_generated"]
-            
+
     context = {
         "message": "hello world, this is blog page",
         "blog_post": blog_post,
-        "ai_generated" : ai_generated,
+        "ai_generated": ai_generated,
     }
     return templates.TemplateResponse(
         request=request, name="blog_post.html", context=context
@@ -369,12 +366,109 @@ async def project_creator_insert_new_project(signals: ReadSignals):
     print("*" * 100)
 
 
+# RESOURCES ROUTES ------------------------------------------------------------------------------
+temp_resources_db = {
+    "Python": [
+        {
+            "title": "Python Official Documentation",
+            "link": "https://www.python.org",
+            "notes": "The official docs from Python",
+        },
+        {
+            "title": "Real Python",
+            "link": "https://realpython.com/",
+            "notes": "Real Python with courses and more",
+        },
+    ],
+    "JS": [
+        {
+            "title": "Official MDN Docs",
+            "link": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+            "notes": "This is good",
+        },
+    ],
+}
+
+
 @app.get("/resources")
 def resources(request: Request):
     context = {"message": "hello world, this is resources", "resources": {}}
     return templates.TemplateResponse(
         request=request, name="resources.html", context=context
     )
+
+
+def div(inner_content: str, classes: str = ""):
+    html = f'<div class="{classes}">'
+    html += inner_content
+    html += "</div>"
+    return html
+
+
+def anchor(innerContent: str, classes: str = ""):
+    html = f'<a target="_blank" href="{innerContent}" class="{classes}">'
+    html += innerContent
+    html += "</a>"
+    return html
+
+
+def resources_groups_stream():
+    svg_chevron_icon_html_piece = """    
+                <!-- Custom Chevron Icon -->
+                <svg 
+                    class="h-5 w-5 text-gray-500 transition-transform duration-200 group-open:rotate-180" 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    stroke="currentColor"
+                    >
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            """
+    html = """<div id="resources-groups-area">
+    """
+
+    summary_close = "</summary>"
+
+    inner_div = """<div class="mt-3 text-sm leading-relaxed text-gray-600">
+    """
+
+    html_close = """
+            </div>
+        </details>
+    """
+
+    for group, inner_cards in temp_resources_db.items():
+        html += """
+        <details class="group rounded-lg border border-gray-200 bg-white p-4 open:shadow-sm">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
+        """
+        html += f"""
+        <span class="text-2xl">{group}</span>
+        """
+        html += svg_chevron_icon_html_piece
+        html += summary_close
+        html += inner_div
+
+        for inner_card in inner_cards:
+            html += div(inner_content=f'➡️ {inner_card["title"]}', classes="text-xl")
+            html += anchor(inner_card["link"], classes="text-blue-600 hover:underline")
+            html += div(inner_card["notes"], classes="text-gray-400")
+
+        html += html_close
+        html += "<br>"
+
+    html += "</div>"
+
+    yield SSE.patch_elements(html)
+
+
+@app.get("/resources-groups-render", response_class=StreamingResponse)
+async def resources_groups_render(request: Request, signals: ReadSignals):
+    # ic(signals)
+    return DatastarResponse(resources_groups_stream())
+
+
+# end of RESOURCES ROUTES ------------------------------------------------------------------------
 
 
 @app.get("/list-db-blog-entries")

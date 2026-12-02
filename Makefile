@@ -20,3 +20,7 @@ help:
 
 scratch:
 	@clear && python3 scratch_buffer.py
+
+
+pr:
+	gh pr create --fill                                                      
