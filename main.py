@@ -217,10 +217,10 @@ def blog_post_stream(
                 <div class="{blog_post_card_classes}">
                     <div class="p-2 pl-5">
                         <a href="blog/{post["id"]}"
-                            class="font-bold text-lg text-red-700 transition-all duration-300 ease-in-out hover:underline hover:text-red-900">
+                            class="font-bold text-2xl text-black transition-all duration-300 ease-in-out hover:underline hover:text-gray-600">
                             {post["title"]}
                         </a>
-                        <p class="mt-2 text-xs text-gray-600">{post["tags"]}</p>
+                        <p class="text-xs text-cyan-800">{post["tags"]}</p>
                         <p class="text-xs text-yellow-600">{post["created_at"]}</p>
                     </div>
                 </div>
@@ -450,7 +450,7 @@ def resources_groups_stream():
         html += inner_div
 
         for inner_card in inner_cards:
-            html += div(inner_content=f'➡️ {inner_card["title"]}', classes="text-xl")
+            html += div(inner_content=f"➡️ {inner_card['title']}", classes="text-xl")
             html += anchor(inner_card["link"], classes="text-blue-600 hover:underline")
             html += div(inner_card["notes"], classes="text-gray-400")
 
