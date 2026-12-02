@@ -2,12 +2,15 @@
 
 {% block content %}
 <!-- <section class="mt-1 mb-1">{% include "header_home_small.html"%}</section> -->
-<div class="">
-    <div class="mt-2 mb-2">
+<div data-signals={test:'hello'} class="">
+    <div data-init="@get('/resources-groups-render')" class="mt-2 mb-2">
         <h1 class="text-3xl">Resources</h1>
     </div>
+    <div id="resources-groups-area">
 
+    </div>
 
     <br>
 </div>
+<pre><code data-json-signals></code></pre>
 {% endblock %}
