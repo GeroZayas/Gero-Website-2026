@@ -1,0 +1,29 @@
+{% raw %}
+<h1 id="in-odin-c-procedures-needs-explicit-context">In Odin -&gt; C procedures needs explicit context</h1>
+<p><a href="https://odin-lang.org/docs/overview/#explicit-context-definition">Overview | Odin Programming Language</a></p>
+<h4 id="explicit-context-definition">Explicit <code>context</code> Definition <a href="https://odin-lang.org/docs/overview/#explicit-context-definition">#</a></h4>
+<p>Procedures which do not use the <code>"odin"</code> calling convention must explicitly assign the <code>context</code> if something within its body requires it.</p>
+<div class="codehilite"><pre><span></span><code><span class="n">explicit_context_definition</span> <span class="o">::</span> <span class="k">proc</span> <span class="s2">&quot;c&quot;</span> <span class="p">()</span> <span class="p">{</span>
+    <span class="c1">// Try commenting the following statement out below</span>
+    <span class="k">context</span> <span class="o">=</span> <span class="n">runtime</span><span class="p">.</span><span class="n">default_context</span><span class="p">()</span>
+
+    <span class="n">fmt</span><span class="p">.</span><span class="n">println</span><span class="p">(</span><span class="s2">&quot;\n#explicit context definition&quot;</span><span class="p">)</span>
+    <span class="n">dummy_procedure</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="n">dummy_procedure</span> <span class="o">::</span> <span class="k">proc</span><span class="p">()</span> <span class="p">{</span>
+    <span class="n">fmt</span><span class="p">.</span><span class="n">println</span><span class="p">(</span><span class="s2">&quot;dummy_procedure&quot;</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Here is another example of setting an error callback for <code>vendor:glfw</code>:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">error_callback</span> <span class="o">::</span> <span class="k">proc</span> <span class="s2">&quot;c&quot;</span> <span class="p">(</span><span class="n">code</span><span class="o">:</span> <span class="kt">i32</span><span class="p">,</span> <span class="n">desc</span><span class="o">:</span> <span class="kt">cstring</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">context</span> <span class="o">=</span> <span class="n">runtime</span><span class="p">.</span><span class="n">default_context</span><span class="p">()</span> <span class="c1">// set the current context</span>
+    <span class="n">fmt</span><span class="p">.</span><span class="n">println</span><span class="p">(</span><span class="n">desc</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span> <span class="c1">// fmt.* calls use the odin calling convention</span>
+<span class="p">}</span>
+<span class="n">glfw</span><span class="p">.</span><span class="n">SetErrorCallback</span><span class="p">(</span><span class="n">error_callback</span><span class="p">)</span>
+</code></pre></div>
+
+<p><img alt="Image 1" src="/static/images/blog_posts_assets/odin-c-explicit-context-1.png" /></p>
+<p><img alt="Image 2" src="/static/images/blog_posts_assets/odin-c-explicit-context-2.png" /></p>
+{% endraw %}
