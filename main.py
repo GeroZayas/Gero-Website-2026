@@ -149,8 +149,9 @@ def projects(request: Request):
 # BLOG ROUTES ------------------------------------------------------------------------------
 def return_dict_db_blog_entries():
     dict_db_blog_entries = db.execute_query(
-        db.SELECT_QUERY, table="gero_blog", values={}
+        db.SELECT_QUERY_BLOG_POSTS_DESC, table="gero_blog", values={}
     )
+    ic(dict_db_blog_entries)
     return dict_db_blog_entries
 
 
@@ -162,7 +163,7 @@ def return_blog_entries_tags_dict():
                 t, 0
             )
 
-    # ic(dict_db_blog_entries_tags_dict)
+    ic(dict_db_blog_entries_tags_dict)
     return dict_db_blog_entries_tags_dict
 
 
@@ -217,7 +218,7 @@ def blog_post_stream(
                 <div class="{blog_post_card_classes}">
                     <div class="p-2 pl-5">
                         <a href="blog/{post["id"]}"
-                            class="font-bold text-2xl text-black transition-all duration-300 ease-in-out hover:underline hover:text-gray-600">
+                            class="font-bold text-2xl text-red-700 transition-all duration-300 ease-in-out hover:underline hover:text-gray-600">
                             {post["title"]}
                         </a>
                         <p class="text-xs text-cyan-800">{post["tags"]}</p>

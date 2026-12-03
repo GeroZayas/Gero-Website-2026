@@ -29,6 +29,8 @@ log.info("scratch buffer iniciado")
 # =======================================================================================
 SELECT_QUERY = "SELECT * FROM {table_name}"
 
+SELECT_QUERY_BLOG_POSTS_DESC = "SELECT * FROM {table_name} ORDER BY created_at DESC" # most recent first
+
 READ_ROW = "SELECT * FROM {table_name} WHERE id = :id"
 
 # BLOG QUERRIES /////////////////////////////////////////////////////////////////////////
