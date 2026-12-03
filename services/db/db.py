@@ -252,6 +252,7 @@ def create_resources_table():
     )
     return {"res": res}
 
+
 def insert_row_to_resources_table_db(data: dict):
     #  (group_name, title, link, notes)
     res = execute_query(
@@ -428,6 +429,9 @@ def table_resources():
             }
             res_insert = insert_row_to_resources_table_db(data)
             print(res_insert)
+        elif user_choice == "r":
+            execute_query(SELECT_QUERY, table="projects", values={})
+            print("=" * 80)
 
 
 # =======================================================================================
