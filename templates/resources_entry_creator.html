@@ -1,0 +1,42 @@
+{% extends "base.html" %} {% block title %} Blog {% endblock %} {% block content
+%}
+
+<div class="mt-2 mb-2">
+    <h1 class="text-3xl">CREATE A NEW RESOURCES</h1>
+</div>
+
+<div data-show="$canSubmit === false" class="w-40 text-center bg-red-700 text-white font-bold">FILL EMPTY FIELDS</div>
+<div data-show="$canSubmit === true" class="w-40 text-center bg-green-700 text-white font-bold">CAN SUBMIT</div>
+
+<div class="flex flex-col gap-3">
+    <h3 class="text-2xl text-slate-500">INSERT GROUP NAME</h3>
+    <input data-bind:resources-entry-creator-group-name id="resources-entry-creator-group-name" type="text"
+        class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+
+    <h3 class="text-2xl text-red-500">INSERT TITLE</h3>
+    <input data-bind:resources-entry-creator-title id="resources-entry-creator-title" type="text"
+        class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+    <h3 class="text-2xl text-red-700">INSERT LINK</h3>
+    <input data-bind:resources-entry-creator-link id="resources-entry-creator-link" type="text"
+        class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+    <h3 class="text-2xl text-slate-700">INSERT NOTES</h3>
+    <textarea data-bind:resources-entry-creator-notes id="resources-entry-creator-notes" placeholder="notes..."
+        class="w-full h-150 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+
+    <div
+        data-computed:can-submit="$resourcesEntryCreatorTitle !='' && $resourcesEntryCreatorGroupName !='' && $resourcesEntryCreatorLink !='' && $resourcesEntryCreatorNotes !=''">
+    </div>
+    <!-- ---------------- SUBMIT BUTTON ---------------- -->
+    <button class="w-50 bg-slate-500 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded"
+        data-on:click="$canSubmit && @post('/resources-entry-creator-submit-content'); @setAll('')">Submit</button>
+
+    <div data-text="$message"></div>
+
+    <pre><code data-json-signals></code></pre>
+
+</div>
+
+{% endblock %}

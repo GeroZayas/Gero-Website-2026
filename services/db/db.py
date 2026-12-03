@@ -29,7 +29,9 @@ log.info("scratch buffer iniciado")
 # =======================================================================================
 SELECT_QUERY = "SELECT * FROM {table_name}"
 
-SELECT_QUERY_BLOG_POSTS_DESC = "SELECT * FROM {table_name} ORDER BY created_at DESC" # most recent first
+SELECT_QUERY_BLOG_POSTS_DESC = (
+    "SELECT * FROM {table_name} ORDER BY created_at DESC"  # most recent first
+)
 
 READ_ROW = "SELECT * FROM {table_name} WHERE id = :id"
 
@@ -250,6 +252,16 @@ def create_resources_table():
     )
     return {"res": res}
 
+def insert_row_to_resources_table_db(data: dict):
+    #  (group_name, title, link, notes)
+    res = execute_query(
+        INSERT_NEW_RESOURCE_TABLE_RESOURCES_QUERY,
+        table="resources",
+        values=data,
+    )
+    # execute_query.cache_clear()
+    return {"return insert": res}
+
 
 # OTHERS
 def show_user_options():
@@ -323,7 +335,7 @@ def table_blog():
             print(res_delete)
 
         elif user_choice == "q":
-            print("BYE BYE")
+            print(" · BYE BYE · ".center(120, "="))
             running = False
 
         else:
@@ -340,7 +352,7 @@ def table_project():
         if user_choice == "ct":
             create_projects_table()
         elif user_choice == "q":
-            print("BYE BYE")
+            print(" · BYE BYE · ".center(120, "="))
             running = False
 
         elif user_choice == "i":
@@ -400,8 +412,22 @@ def table_resources():
         if user_choice == "ct":
             create_resources_table()
         elif user_choice == "q":
-            print("BYE BYE")
+            print(" · BYE BYE · ".center(120, "="))
             running = False
+
+        elif user_choice == "i":
+            new_group_name_input = input("INSERT GROUP NAME: ")
+            new_title_input = input("INSERT TITLE: ")
+            new_link_input = input("INSERT LINK: ")
+            new_notes_input = input("INSERT NOTES: ")
+            data = {
+                "group_name": new_group_name_input,
+                "title": new_title_input,
+                "link": new_link_input,
+                "notes": new_notes_input,
+            }
+            res_insert = insert_row_to_resources_table_db(data)
+            print(res_insert)
 
 
 # =======================================================================================
