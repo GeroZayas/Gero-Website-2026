@@ -23,6 +23,7 @@ from jinja2 import Environment, FileSystemLoader
 from rich import print
 
 from services.db import db
+from services.html import html as html_procs
 from services.markdown_html_factory import md_html_factory as md_html
 
 ic.configureOutput(includeContext=True, contextAbsPath=False)
@@ -186,7 +187,7 @@ def blog_post_stream(
         "items-center flex max-w-l overflow-hidden rounded-lg bg-linear-to-r from-white to-slate-50 transition-all ",
         "duration-300 ease-in-out border border-gray-100 ",
     )
-    html = """<div id="blog-posts-cards-area" 
+    cards_html = """<div id="blog-posts-cards-area" 
         class="grid grid-cols-1 gap-3">"""
 
     PAGE_SIZE = 10
@@ -214,7 +215,7 @@ def blog_post_stream(
     print("=================")
 
     for post in selected_titles[PAGE_START:PAGE_END]:
-        html += f"""
+        cards_html += f"""
                 <div class="{blog_post_card_classes}">
                     <div class="p-2 pl-5">
                         <a href="blog/{post["id"]}"
@@ -228,8 +229,8 @@ def blog_post_stream(
                 """
         # html += "<br>"
 
-    html += """</div>"""
-    yield SSE.patch_elements(html)
+    cards_html += """</div>"""
+    yield SSE.patch_elements(cards_html)
     yield SSE.patch_signals({"remaining": len(selected_titles) - PAGE_END})
 
 
@@ -400,18 +401,18 @@ def resources(request: Request):
     )
 
 
-def div(inner_content: str, classes: str = ""):
-    html = f'<div class="{classes}">'
-    html += inner_content
-    html += "</div>"
-    return html
+# def div(inner_content: str, classes: str = ""):
+#     html = f'<div class="{classes}">'
+#     html += inner_content
+#     html += "</div>"
+#     return html
 
 
-def anchor(innerContent: str, classes: str = ""):
-    html = f'<a target="_blank" href="{innerContent}" class="{classes}">'
-    html += innerContent
-    html += "</a>"
-    return html
+# def anchor(innerContent: str, classes: str = ""):
+#     html = f'<a target="_blank" href="{innerContent}" class="{classes}">'
+#     html += innerContent
+#     html += "</a>"
+#     return html
 
 
 def resources_groups_stream():
@@ -426,7 +427,7 @@ def resources_groups_stream():
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
             """
-    html = """<div id="resources-groups-area">
+    resources_html = """<div id="resources-groups-area">
     """
 
     summary_close = "</summary>"
@@ -440,28 +441,34 @@ def resources_groups_stream():
     """
 
     for group, inner_cards in temp_resources_db.items():
-        html += """
+        resources_html += """
         <details class="group rounded-lg border border-gray-200 bg-white p-4 open:shadow-sm">
             <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
         """
-        html += f"""
+        resources_html += f"""
         <span class="text-2xl">{group}</span>
         """
-        html += svg_chevron_icon_html_piece
-        html += summary_close
-        html += inner_div
+        resources_html += svg_chevron_icon_html_piece
+        resources_html += summary_close
+        resources_html += inner_div
 
         for inner_card in inner_cards:
-            html += div(inner_content=f"➡️ {inner_card['title']}", classes="text-xl")
-            html += anchor(inner_card["link"], classes="text-blue-600 hover:underline")
-            html += div(inner_card["notes"], classes="text-gray-400")
+            resources_html += html_procs.div(
+                inner_content=f"➡️ {inner_card['title']}", classes="text-xl"
+            )
+            resources_html += html_procs.anchor(
+                inner_card["link"], classes="text-blue-600 hover:underline"
+            )
+            resources_html += html_procs.div(
+                inner_card["notes"], classes="text-gray-400"
+            )
 
-        html += html_close
-        html += "<br>"
+        resources_html += html_close
+        resources_html += "<br>"
 
-    html += "</div>"
+    resources_html += "</div>"
 
-    yield SSE.patch_elements(html)
+    yield SSE.patch_elements(resources_html)
 
 
 @app.get("/resources-groups-render", response_class=StreamingResponse)
