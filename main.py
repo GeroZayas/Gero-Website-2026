@@ -236,6 +236,7 @@ def blog_post_stream(
 @app.get("/blog-post-card-render", response_class=StreamingResponse)
 async def blog_post_card_render(request: Request, signals: ReadSignals):
     ic(signals)
+    signals = signals or {}
     return DatastarResponse(
         blog_post_stream(
             signals["searchTerm"], signals["selected-tag"], signals["current-page"]
@@ -469,12 +470,53 @@ async def resources_groups_render(request: Request, signals: ReadSignals):
     return DatastarResponse(resources_groups_stream())
 
 
+@app.get("/resources-creator")
+async def resources_creator(request: Request):
+    context = {}
+    return templates.TemplateResponse(
+        request=request, name="resources_entry_creator.html", context=context
+    )
+
+
+# /resources-entry-creator-submit-content
+
+
+@datastar_response
+@app.post("/resources-entry-creator-submit-content")
+async def resources_creator_insert_new_resource(signals: ReadSignals):
+    group_name = (signals.get("resourcesEntryCreatorGroupName")).strip()  # type: ignore
+    title = (signals.get("resourcesEntryCreatorTitle")).strip()  # type: ignore
+    notes = (signals.get("resourcesEntryCreatorNotes")).strip()  # type: ignore
+    link = signals.get("resourcesEntryCreatorLink").strip()  # type: ignore
+
+    new_resource_data = {
+        "group_name": group_name,
+        "title": title,
+        "notes": notes,
+        "link": link,
+    }
+
+    res_insert = db.insert_row_to_resources_table_db(data=new_resource_data)
+
+    print(res_insert)
+    # TODO: add a patch signals piece of logic to see confirmation in the frontend
+    print("*" * 100)
+
+
 # end of RESOURCES ROUTES ------------------------------------------------------------------------
+
+
+@app.get("/admin")
+def db_admin(request: Request):
+    context = {}
+    return templates.TemplateResponse(
+        request=request, name="admin.html", context=context
+    )
 
 
 @app.get("/list-db-blog-entries")
 def list_db_blog_entries(request: Request):
-    res = db.execute_query(db.SELECT_QUERY, table="gero_blog", values=())
+    res = db.execute_query(db.SELECT_QUERY, table="gero_blog", values={})
     return {"res": res}
 
 
