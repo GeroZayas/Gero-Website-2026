@@ -55,9 +55,26 @@ def print_sep(to_print: str | list) -> Literal[0]:
     return 0
 
 
+counters = defaultdict(
+    int
+)  # HELPS WITH KNOWING HOW MANY TIMES SOMETHING HAS BEEN CALLED
+
+
+def start_log_file():
+    with open("log.log", "w") as log_file:
+        log_file.write("=== SESSION INIT ===" + "\n")
+
+
+start_log_file()
+
+
 def write_to_log_file(data: str):
-    with open("log.log", "a+") as log_file:
-        log_file.write(data)
+    counters[data] = 1 + counters[data] or 0
+    with open("log.log", "a") as log_file:
+        log_file.write(data + "\n")
+        log_file.write(f"Called {counters[data]}")
+        log_file.write("-" * 120)
+        log_file.write("\n")
     return {"message": "WROTE to LOG FILE"}
 
 
@@ -149,31 +166,39 @@ def projects(request: Request):
 
 # BLOG ROUTES ------------------------------------------------------------------------------
 def return_dict_db_blog_entries():
+    write_to_log_file("CALLING -> return_dict_db_blog_entries()")
     dict_db_blog_entries = db.execute_query(
         db.SELECT_QUERY_BLOG_POSTS_DESC, table="gero_blog", values={}
     )
-    ic(dict_db_blog_entries)
+    # ic(dict_db_blog_entries)
     return dict_db_blog_entries
 
 
+dict_db_blog_entries = return_dict_db_blog_entries()
+
+
 def return_blog_entries_tags_dict():
+    write_to_log_file("CALLING -> return_blog_entries_tags_dict()")
     dict_db_blog_entries_tags_dict = defaultdict(int)
-    for bp in return_dict_db_blog_entries():
+    for bp in dict_db_blog_entries:
         for t in str.split(bp["tags"], ","):
             dict_db_blog_entries_tags_dict[t] = 1 + dict_db_blog_entries_tags_dict.get(
                 t, 0
             )
 
-    ic(dict_db_blog_entries_tags_dict)
+    # ic(dict_db_blog_entries_tags_dict)
     return dict_db_blog_entries_tags_dict
+
+
+dict_db_blog_entries_tags_dict = return_blog_entries_tags_dict()
 
 
 @app.get("/blog")
 async def blog(request: Request, signals: ReadSignals):
     context = {
         "message": "This is blog page",
-        "blog_posts": return_dict_db_blog_entries(),
-        "tags": return_blog_entries_tags_dict(),
+        "blog_posts": dict_db_blog_entries,
+        "tags": dict_db_blog_entries_tags_dict,
     }
     return templates.TemplateResponse(
         request=request, name="blog.html", context=context
@@ -199,13 +224,13 @@ def blog_post_stream(
     if selected_tag != "all":
         selected_titles = [
             post
-            for post in return_dict_db_blog_entries()
+            for post in dict_db_blog_entries
             if selected_tag.lower() in post["tags"].lower()
         ]
     else:
         selected_titles = [
             post
-            for post in return_dict_db_blog_entries()
+            for post in dict_db_blog_entries
             if search_term.lower() in post["title"].lower()
             or search_term.lower() in post["tags"].lower()
         ]
@@ -254,7 +279,7 @@ def blog_post(blog_id: str, request: Request):
 
     ai_generated = None
 
-    for r in return_dict_db_blog_entries():
+    for r in dict_db_blog_entries:
         if str(r["id"]) == blog_id:
             ai_generated = r["ai_generated"]
 
