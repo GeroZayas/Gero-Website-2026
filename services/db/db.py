@@ -29,7 +29,9 @@ log.info("scratch buffer iniciado")
 # =======================================================================================
 SELECT_QUERY = "SELECT * FROM {table_name}"
 
-SELECT_QUERY_BLOG_POSTS_DESC = "SELECT * FROM {table_name} ORDER BY created_at DESC" # most recent first
+SELECT_QUERY_BLOG_POSTS_DESC = (
+    "SELECT * FROM {table_name} ORDER BY created_at DESC"  # most recent first
+)
 
 READ_ROW = "SELECT * FROM {table_name} WHERE id = :id"
 
@@ -161,7 +163,7 @@ def execute_query(query: str, values: dict, table: str, read_one=False):
                 cursor.execute(query.format(table_name=table), values)
                 rows_list = cursor.fetchall()
                 print(rows_list)
-                # print_rows_from_db_result(rows_list)
+                print_rows_from_db_result(rows_list)
                 log.debug("Cursor Ejecutado %s", cursor.rowcount)
                 return rows_list
 
@@ -172,7 +174,7 @@ def execute_query(query: str, values: dict, table: str, read_one=False):
                 cursor.execute(query.format(table_name=table))
                 rows_list = cursor.fetchall()
                 log.debug("Cursor Ejecutado %s", cursor.rowcount)
-                # print_rows_from_db_result(rows_list)
+                print_rows_from_db_result(rows_list)
                 return rows_list
 
 
@@ -251,6 +253,34 @@ def create_resources_table():
     return {"res": res}
 
 
+def insert_row_to_resources_table_db(data: dict):
+    #  (group_name, title, link, notes)
+    res = execute_query(
+        INSERT_NEW_RESOURCE_TABLE_RESOURCES_QUERY,
+        table="resources",
+        values=data,
+    )
+    # execute_query.cache_clear()
+    return {"return insert": res}
+
+
+def update_row_in_resources_table_db(data: dict):
+    res = execute_query(
+        query=UPDATE_ROW_TABLE_RESOURCES_QUERY,
+        table="resources",
+        values=data,
+    )
+    return {"return update": res}
+
+
+# ***A
+def delete_row_in_resources_table_db(row_id: int):
+    res = execute_query(
+        query=DELETE_ROW_TABLE_RESOURCES_QUERY, table="resources", values={"id": row_id}
+    )
+    return {"return delete": res}
+
+
 # OTHERS
 def show_user_options():
     print(
@@ -323,7 +353,7 @@ def table_blog():
             print(res_delete)
 
         elif user_choice == "q":
-            print("BYE BYE")
+            print(" · BYE BYE · ".center(120, "="))
             running = False
 
         else:
@@ -340,7 +370,7 @@ def table_project():
         if user_choice == "ct":
             create_projects_table()
         elif user_choice == "q":
-            print("BYE BYE")
+            print(" · BYE BYE · ".center(120, "="))
             running = False
 
         elif user_choice == "i":
@@ -400,8 +430,56 @@ def table_resources():
         if user_choice == "ct":
             create_resources_table()
         elif user_choice == "q":
-            print("BYE BYE")
+            print(" · BYE BYE · ".center(120, "="))
             running = False
+
+        elif user_choice == "i":
+            new_group_name_input = input("INSERT GROUP NAME: ")
+            new_title_input = input("INSERT TITLE: ")
+            new_link_input = input("INSERT LINK: ")
+            new_notes_input = input("INSERT NOTES: ")
+            data = {
+                "group_name": new_group_name_input,
+                "title": new_title_input,
+                "link": new_link_input,
+                "notes": new_notes_input,
+            }
+            res_insert = insert_row_to_resources_table_db(data)
+            print(res_insert)
+        elif user_choice == "r":
+            execute_query(SELECT_QUERY, table="resources", values={})
+            print("=" * 80)
+
+        elif user_choice == "r1":
+            row_id_input = input("INSERT ROW ID: ")
+            execute_query(
+                READ_ROW, table="resources", values={"id": row_id_input}, read_one=True
+            )
+            print("=" * 80)
+
+        elif user_choice == "u":
+            row_id_input = input("INSERT ROW ID to UPDATE: ")
+            new_group_name_input = input("INSERT GROUP NAME: ")
+            new_title_input = input("INSERT TITLE: ")
+            new_link_input = input("INSERT LINK: ")
+            new_notes_input = input("INSERT NOTES: ")
+            data = {
+                "group_name": new_group_name_input,
+                "title": new_title_input,
+                "link": new_link_input,
+                "notes": new_notes_input,
+                "id": row_id_input,
+            }
+            res_update = update_row_in_resources_table_db(data=data)
+            print(res_update)
+
+        elif user_choice == "d":
+            row_id_input = int(input("INSERT ROW ID: "))
+            res_delete = delete_row_in_resources_table_db(row_id=row_id_input)  # ***A
+            print(res_delete)
+
+        print("=" * 80)
+        return
 
 
 # =======================================================================================

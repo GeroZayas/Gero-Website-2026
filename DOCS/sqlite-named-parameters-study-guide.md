@@ -51,12 +51,15 @@ INSERT INTO {table_name} (title, content, tags, lang)
 VALUES (:title, :content, :tags, :lang)
 """
 
-cursor.execute(INSERT_ROW_QUERY.format(table_name="gero_blog"), {
-    "title": "My post",
-    "content": "# Hello",
-    "tags": "python,db",
-    "lang": "EN",
-})
+cursor.execute(
+    INSERT_ROW_QUERY.format(table_name="gero_blog"),
+    {
+        "title": "My post",
+        "content": "# Hello",
+        "tags": "python,db",
+        "lang": "EN",
+    },
+)
 ```
 
 Nice side effect: if form data is already a dict, it can be passed **directly** as long as keys match the placeholders — no unpacking `data["title"], data["content"], ...` into a tuple.
