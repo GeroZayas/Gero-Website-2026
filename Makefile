@@ -19,7 +19,7 @@ help:
 	@cat Makefile
 
 scratch:
-	@clear && python3 scratch_buffer.py
+	python3 scratch_buffer.py
 
 
 pr:
