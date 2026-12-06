@@ -1,9 +1,12 @@
-import json
+import json  # noqa: I001
 import os
+import secrets
 from collections import defaultdict
 from time import sleep
 from typing import Literal
+from html import escape
 
+from starlette.templating import _TemplateResponse
 import uvicorn
 from datastar_py.fastapi import (
     DatastarResponse,
@@ -12,21 +15,31 @@ from datastar_py.fastapi import (
     read_signals,
 )
 from datastar_py.fastapi import ServerSentEventGenerator as SSE
-from fastapi import FastAPI, Request
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Request, status, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, RedirectResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from icecream import ic
 from jinja2 import Environment, FileSystemLoader
 from rich import print
+from starlette.middleware.sessions import SessionMiddleware
 
 from services.db import db
 from services.html import html as html_procs
 from services.markdown_html_factory import md_html_factory as md_html
 
 ic.configureOutput(includeContext=True, contextAbsPath=False)
+
+load_dotenv()
+
+ADMIN_USER = os.environ["ADMIN_NAME"]
+ADMIN_PASS = os.environ["ADMIN_PASS"]
+SECRET_KEY = os.environ["SECRET_KEY"]
+
 
 # ================= NOTES GERO TO DO, FIX ME and ELSE ===============================================
 
@@ -55,15 +68,40 @@ def print_sep(to_print: str | list) -> Literal[0]:
     return 0
 
 
+def require_admin_page(request: Request):
+    if not request.session.get("is_admin", False):
+        raise HTTPException(status.HTTP_303_SEE_OTHER, headers={"Location": "/login"})
+
+
+def require_admin_api(request: Request):
+    if not request.session.get("is_admin", False):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "NOT ALLOWED. MUST BE ADMIN")
+
+
+counters = defaultdict(
+    int
+)  # HELPS WITH KNOWING HOW MANY TIMES SOMETHING HAS BEEN CALLED
+
+
+def start_log_file():
+    with open("log.log", "w") as log_file:
+        log_file.write("=== SESSION INIT ===" + "\n")
+
+
+start_log_file()
+
+
 def write_to_log_file(data: str):
-    with open("log.log", "a+") as log_file:
-        log_file.write(data)
+    counters[data] = 1 + counters[data] or 0
+    with open("log.log", "a") as log_file:
+        log_file.write(data + "\n")
+        log_file.write(f"Called {counters[data]}")
+        log_file.write("-" * 120)
+        log_file.write("\n")
     return {"message": "WROTE to LOG FILE"}
 
 
 # ===================================================================================================
-
-
 # --- APP INIT ---
 app = FastAPI(title="Gero Zayas")
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -84,6 +122,9 @@ origins = [
     "https://localhost:8000",
 ]
 
+# secrets.token_hex(32)
+app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -101,7 +142,7 @@ async def security_headers(request: Request, call_next):
     response.headers["Strict-Transport-Security"] = (
         "max-age=63072000; includeSubDomains"
     )
-    response.headers["X-Content-Type-Options"] = "nosnif"
+    response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
@@ -115,6 +156,51 @@ async def security_headers(request: Request, call_next):
 
 
 # --- ROUTES ---
+
+
+@app.post("/login")
+def login(
+    request: Request,
+    username: str = Form(),
+    password: str = Form(),
+):
+    is_pass_correct = secrets.compare_digest(password, ADMIN_PASS)
+    is_user_correct = secrets.compare_digest(username, ADMIN_USER)
+    if not (is_pass_correct and is_user_correct):
+        # raise HTTPException(status.HTTP_403_FORBIDDEN)
+        return RedirectResponse("/not-allowed", 303)
+    else:
+        request.session["is_admin"] = True
+        return RedirectResponse("/admin", 303)
+
+
+@app.get("/login")
+def login_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+    )
+
+
+@app.get("/not-allowed")
+def not_allowed_page(request: Request):
+    return templates.TemplateResponse(request=request, name="not_allowed.html")
+
+
+@app.get("/admin/logout")
+def logout(request: Request):
+    request.session["is_admin"] = False
+    return RedirectResponse("/home")
+
+
+@app.get("/admin", dependencies=[Depends(require_admin_page)])
+def db_admin(request: Request):
+    context = {}
+    return templates.TemplateResponse(
+        request=request, name="admin.html", context=context
+    )
+
+
 @app.get("/")
 @app.get("/home")
 def home(request: Request):
@@ -149,31 +235,39 @@ def projects(request: Request):
 
 # BLOG ROUTES ------------------------------------------------------------------------------
 def return_dict_db_blog_entries():
+    write_to_log_file("CALLING -> return_dict_db_blog_entries()")
     dict_db_blog_entries = db.execute_query(
         db.SELECT_QUERY_BLOG_POSTS_DESC, table="gero_blog", values={}
     )
-    ic(dict_db_blog_entries)
+    # ic(dict_db_blog_entries)
     return dict_db_blog_entries
 
 
+dict_db_blog_entries = return_dict_db_blog_entries()
+
+
 def return_blog_entries_tags_dict():
+    write_to_log_file("CALLING -> return_blog_entries_tags_dict()")
     dict_db_blog_entries_tags_dict = defaultdict(int)
-    for bp in return_dict_db_blog_entries():
+    for bp in dict_db_blog_entries:
         for t in str.split(bp["tags"], ","):
             dict_db_blog_entries_tags_dict[t] = 1 + dict_db_blog_entries_tags_dict.get(
                 t, 0
             )
 
-    ic(dict_db_blog_entries_tags_dict)
+    # ic(dict_db_blog_entries_tags_dict)
     return dict_db_blog_entries_tags_dict
+
+
+dict_db_blog_entries_tags_dict = return_blog_entries_tags_dict()
 
 
 @app.get("/blog")
 async def blog(request: Request, signals: ReadSignals):
     context = {
         "message": "This is blog page",
-        "blog_posts": return_dict_db_blog_entries(),
-        "tags": return_blog_entries_tags_dict(),
+        "blog_posts": dict_db_blog_entries,
+        "tags": dict_db_blog_entries_tags_dict,
     }
     return templates.TemplateResponse(
         request=request, name="blog.html", context=context
@@ -199,13 +293,13 @@ def blog_post_stream(
     if selected_tag != "all":
         selected_titles = [
             post
-            for post in return_dict_db_blog_entries()
+            for post in dict_db_blog_entries
             if selected_tag.lower() in post["tags"].lower()
         ]
     else:
         selected_titles = [
             post
-            for post in return_dict_db_blog_entries()
+            for post in dict_db_blog_entries
             if search_term.lower() in post["title"].lower()
             or search_term.lower() in post["tags"].lower()
         ]
@@ -220,10 +314,10 @@ def blog_post_stream(
                     <div class="p-2 pl-5">
                         <a href="blog/{post["id"]}"
                             class="font-bold text-2xl text-red-700 transition-all duration-300 ease-in-out hover:underline hover:text-gray-600">
-                            {post["title"]}
+                            {escape(post["title"])}
                         </a>
-                        <p class="text-xs text-cyan-800">{post["tags"]}</p>
-                        <p class="text-xs text-yellow-600">{post["created_at"]}</p>
+                        <p class="text-xs text-cyan-800">{escape(post["tags"])}</p>
+                        <p class="text-xs text-yellow-600">{escape(post["created_at"])}</p>
                     </div>
                 </div>
                 """
@@ -254,7 +348,7 @@ def blog_post(blog_id: str, request: Request):
 
     ai_generated = None
 
-    for r in return_dict_db_blog_entries():
+    for r in dict_db_blog_entries:
         if str(r["id"]) == blog_id:
             ai_generated = r["ai_generated"]
 
@@ -268,7 +362,7 @@ def blog_post(blog_id: str, request: Request):
     )
 
 
-@app.get("/blog-post-creator")
+@app.get("/blog-post-creator", dependencies=[Depends(require_admin_api)])
 async def blog_post_creator(request: Request):
     context = {"message": "hello world, this is blog page", "blog_post": ""}
     return templates.TemplateResponse(
@@ -277,7 +371,9 @@ async def blog_post_creator(request: Request):
 
 
 @datastar_response
-@app.post("/blog-post-creator-submit-content")
+@app.post(
+    "/blog-post-creator-submit-content", dependencies=[Depends(require_admin_api)]
+)
 async def blog_post_creator_insert_new_post(signals: ReadSignals):
     print("*" * 100)
     title = (signals.get("blogPostCreatorTitle") or "").strip()  # type: ignore
@@ -318,7 +414,10 @@ async def blog_post_creator_insert_new_post(signals: ReadSignals):
 #     yield SSE.patch_signals({"hal": "..."})
 
 
-@app.post("/blog-post-creator-delete-post/{blog_id}")
+@app.post(
+    "/blog-post-creator-delete-post/{blog_id}",
+    dependencies=[Depends(require_admin_api)],
+)
 async def blog_post_creator_delete(blog_id: int, request: Request):
     res_delete = db.delete_row_in_blog_db(row_id=blog_id)
     print(res_delete)
@@ -329,7 +428,7 @@ async def blog_post_creator_delete(blog_id: int, request: Request):
 # end of BLOG ROUTES ------------------------------------------------------------------------------
 
 
-@app.get("/project-creator")
+@app.get("/project-creator", dependencies=[Depends(require_admin_api)])
 async def project_creator(request: Request):
     context = {"message": "hello world, this is the project page", "project": ""}
     return templates.TemplateResponse(
@@ -338,7 +437,7 @@ async def project_creator(request: Request):
 
 
 @datastar_response
-@app.post("/project-creator-submit-content")
+@app.post("/project-creator-submit-content", dependencies=[Depends(require_admin_api)])
 async def project_creator_insert_new_project(signals: ReadSignals):
     print("*" * 100)
     name = (signals.get("projectCreatorName")).strip()  # type: ignore
@@ -477,7 +576,7 @@ async def resources_groups_render(request: Request, signals: ReadSignals):
     return DatastarResponse(resources_groups_stream())
 
 
-@app.get("/resources-creator")
+@app.get("/resources-creator", dependencies=[Depends(require_admin_api)])
 async def resources_creator(request: Request):
     context = {}
     return templates.TemplateResponse(
@@ -489,7 +588,9 @@ async def resources_creator(request: Request):
 
 
 @datastar_response
-@app.post("/resources-entry-creator-submit-content")
+@app.post(
+    "/resources-entry-creator-submit-content", dependencies=[Depends(require_admin_api)]
+)
 async def resources_creator_insert_new_resource(signals: ReadSignals):
     group_name = (signals.get("resourcesEntryCreatorGroupName")).strip()  # type: ignore
     title = (signals.get("resourcesEntryCreatorTitle")).strip()  # type: ignore
@@ -513,20 +614,6 @@ async def resources_creator_insert_new_resource(signals: ReadSignals):
 # end of RESOURCES ROUTES ------------------------------------------------------------------------
 
 
-@app.get("/admin")
-def db_admin(request: Request):
-    context = {}
-    return templates.TemplateResponse(
-        request=request, name="admin.html", context=context
-    )
-
-
-@app.get("/list-db-blog-entries")
-def list_db_blog_entries(request: Request):
-    res = db.execute_query(db.SELECT_QUERY, table="gero_blog", values={})
-    return {"res": res}
-
-
 # --- EXECUTING  ---
 
 if __name__ == "__main__":
@@ -535,5 +622,4 @@ if __name__ == "__main__":
         "main:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT", PORT)),
-        reload=True,
     )
