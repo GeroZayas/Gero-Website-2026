@@ -6,7 +6,6 @@ from time import sleep
 from typing import Literal
 from html import escape
 
-from starlette.templating import _TemplateResponse
 import uvicorn
 from datastar_py.fastapi import (
     DatastarResponse,
@@ -20,7 +19,6 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse, RedirectResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from icecream import ic
@@ -30,7 +28,6 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from services.db import db
 from services.html import html as html_procs
-from services.markdown_html_factory import md_html_factory as md_html
 
 ic.configureOutput(includeContext=True, contextAbsPath=False)
 
