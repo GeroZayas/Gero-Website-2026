@@ -43,8 +43,6 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 
 # ================= NOTES GERO TO DO, FIX ME and ELSE ===============================================
 
-# TODO: IMPORTANT -> ADD AUTHENTICATION AND AUTHORIZATION to every path!
-# TODO: ADD Cache for operations related to DB and others :)
 # TODO: In Blog route, the description of the blog post, -> render that correctly as HTML, not MD
 
 # ===================================================================================================
