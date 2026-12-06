@@ -146,7 +146,9 @@ def handle_db_operational_errors():
 # Main PROCs
 # =======================================================================================
 # @lru_cache(maxsize=128)
-def execute_query(query: str, values: dict, table: str, read_one=False):
+def execute_query(
+    query: str, values: dict, table: str, read_one=False, print_console=False
+):
     """Returns ROWS of executed query if any"""
     with closing(sqlite3.connect(db_settings["path"])) as conn:
         conn.row_factory = sqlite3.Row
@@ -163,7 +165,8 @@ def execute_query(query: str, values: dict, table: str, read_one=False):
                 cursor.execute(query.format(table_name=table), values)
                 rows_list = cursor.fetchall()
                 print(rows_list)
-                print_rows_from_db_result(rows_list)
+                if print_console:
+                    print_rows_from_db_result(rows_list)
                 log.debug("Cursor Ejecutado %s", cursor.rowcount)
                 return rows_list
 
@@ -174,7 +177,8 @@ def execute_query(query: str, values: dict, table: str, read_one=False):
                 cursor.execute(query.format(table_name=table))
                 rows_list = cursor.fetchall()
                 log.debug("Cursor Ejecutado %s", cursor.rowcount)
-                print_rows_from_db_result(rows_list)
+                if print_console:
+                    print_rows_from_db_result(rows_list)
                 return rows_list
 
 
