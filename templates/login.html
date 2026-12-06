@@ -1,0 +1,20 @@
+{% extends "base.html" %} {% block title %} Home {% endblock %} {% block content
+%}
+<!-- <section class="mt-1 mb-1">{% include "header_home_small.html"%}</section> -->
+
+<div class="mt-2 mb-2">
+    <h1 class="text-3xl">Log in</h1>
+</div>
+<section>
+    <div class="flex flex-col">
+        <form action="/login" method="post">
+            USER: <input name="username" class="bg-white border border-gray-300" type="text">
+
+            PASSWORD: <input name="password" class="bg-white border border-gray-300" type="password">
+
+            <button class="bg-green-600 text-white py-01 px-2">Log In</button>
+        </form>
+    </div>
+</section>
+
+{% endblock %}
