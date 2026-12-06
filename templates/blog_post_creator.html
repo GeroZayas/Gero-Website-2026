@@ -32,7 +32,7 @@
 
     <div data-computed:can-submit="$blogPostCreatorTitle !='' && $blogPostCreatorContent !='' && $blogPostCreatorTags !='' && $blogPostCreatorLang !='' && $blogPostCreatorAiGenerated !=''"></div>
     <!-- ---------------- SUBMIT BUTTON ---------------- -->
-    <button class="w-50 bg-slate-500 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded"
+    <button class="bg-green-700 hover:bg-green-600 text-white py-1 px-2 border-b-4 border-green-900 hover:border-green-700 rounded active:border-b-1 active:text-black"
         data-on:click="$canSubmit && @post('/blog-post-creator-submit-content'); @setAll('')">Submit</button>
 
     <div data-text="$message"></div>
